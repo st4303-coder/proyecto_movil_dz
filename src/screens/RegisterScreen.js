@@ -1,4 +1,3 @@
-// src/screens/RegisterScreen.js
 import { useState } from "react";
 import {
   View,

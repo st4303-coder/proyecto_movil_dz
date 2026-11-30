@@ -1,4 +1,3 @@
-// src/screens/MisPrestamosScreen.js
 import { useEffect, useState } from "react";
 import {
   View,

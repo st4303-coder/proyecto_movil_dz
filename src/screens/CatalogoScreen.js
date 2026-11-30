@@ -28,8 +28,25 @@ const CATEGORIAS = [
   "Química",
 ];
 
+function esRolAdmin(user) {
+  if (!user) return false;
+  const singleRole = user?.rol ?? user?.role ?? user?.tipoUsuario ?? "";
+  if (typeof singleRole === "string" && singleRole.trim().toUpperCase() === "ADMIN") {
+    return true;
+  }
+  if (Array.isArray(user?.roles)) {
+    return user.roles.some((r) => {
+      const val =
+        typeof r === "string" ? r : r?.nombre || r?.name || r?.rol || r?.role || "";
+      return String(val).trim().toUpperCase() === "ADMIN";
+    });
+  }
+  return false;
+}
+
 export default function CatalogoScreen({ navigation }) {
   const { user, handleLogout } = useAuth();
+  const esAdmin = esRolAdmin(user);
 
   const [books, setBooks] = useState([]);
   const [search, setSearch] = useState("");
@@ -72,9 +89,14 @@ export default function CatalogoScreen({ navigation }) {
     const titulo = item?.titulo || item?.title || "Libro sin título";
     const autor = item?.autor || item?.author || "Autor desconocido";
     const cat = item?.categoria || item?.category || "General";
-    const disponibles =
-      item?.disponibles ?? item?.stock ?? item?.cantidadDisponible ?? 0;
-    const hayStock = Number(disponibles) > 0;
+    const disponibles = Number(
+      item?.stockDisponible ??
+        item?.disponibles ??
+        item?.stock ??
+        item?.cantidadDisponible ??
+        0
+    );
+    const hayStock = disponibles > 0;
 
     return (
       <View style={styles.bookCard}>
@@ -95,22 +117,42 @@ export default function CatalogoScreen({ navigation }) {
         <Text style={styles.bookTitle}>{titulo}</Text>
         <Text style={styles.bookAuthor}>{autor}</Text>
 
-        <Pressable
-          disabled={!hayStock}
-          onPress={() =>
-            navigation?.navigate?.("SolicitudPrestamo", { libro: item })
-          }
-          style={[styles.requestBtn, !hayStock && styles.requestBtnDisabled]}
-        >
-          <Text
+        {esAdmin ? (
+          <View
             style={[
-              styles.requestBtnText,
-              !hayStock && styles.requestBtnTextDisabled,
+              styles.adminStockBox,
+              hayStock ? styles.adminStockAvailable : styles.adminStockEmpty,
             ]}
           >
-            {hayStock ? "Solicitar préstamo" : "No disponible"}
-          </Text>
-        </Pressable>
+            <Text
+              style={[
+                styles.adminStockText,
+                { color: hayStock ? "#15803D" : "#B91C1C" },
+              ]}
+            >
+              {hayStock
+                ? `Con stock (${disponibles} disponible${disponibles === 1 ? "" : "s"})`
+                : "Sin stock"}
+            </Text>
+          </View>
+        ) : (
+          <Pressable
+            disabled={!hayStock}
+            onPress={() =>
+              navigation?.navigate?.("SolicitudPrestamo", { libro: item })
+            }
+            style={[styles.requestBtn, !hayStock && styles.requestBtnDisabled]}
+          >
+            <Text
+              style={[
+                styles.requestBtnText,
+                !hayStock && styles.requestBtnTextDisabled,
+              ]}
+            >
+              {hayStock ? "Solicitar préstamo" : "No disponible"}
+            </Text>
+          </Pressable>
+        )}
       </View>
     );
   };
@@ -119,8 +161,7 @@ export default function CatalogoScreen({ navigation }) {
     <SafeAreaView style={styles.safeArea}>
       <View style={styles.container}>
         <View style={styles.topBar}>
-          <View style={styles.leftNav}>
-          </View>
+          <View style={styles.leftNav}></View>
 
           <View style={styles.topUserAnchor}>
             <Pressable
@@ -130,7 +171,9 @@ export default function CatalogoScreen({ navigation }) {
               accessibilityExpanded={menuOpen}
             >
               <View style={styles.topUserTextCol}>
-                <Text style={styles.topWelcome}>BIENVENIDO(A)</Text>
+                <Text style={styles.topWelcome}>
+                  {esAdmin ? "ADMIN" : "BIENVENIDO(A)"}
+                </Text>
                 <Text style={styles.topUserName} numberOfLines={1}>
                   {nombreUsuario}
                 </Text>
@@ -492,6 +535,26 @@ const styles = StyleSheet.create({
     fontSize: 13.5,
     color: "#4B5563",
     marginBottom: 14,
+  },
+  adminStockBox: {
+    height: 38,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 12,
+  },
+  adminStockAvailable: {
+    backgroundColor: "#F0FDF4",
+    borderColor: "#BBF7D0",
+  },
+  adminStockEmpty: {
+    backgroundColor: "#FEF2F2",
+    borderColor: "#FECACA",
+  },
+  adminStockText: {
+    fontSize: 13,
+    fontWeight: "700",
   },
   requestBtn: {
     height: 40,

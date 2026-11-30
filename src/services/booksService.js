@@ -15,3 +15,27 @@ export async function getBooks({ search = "", categoria = "" } = {}) {
   if (Array.isArray(data?.data)) return data.data;
   return [];
 }
+
+export function createBook(payload) {
+  return apiFetch("/books", {
+    method: "POST",
+    body: {
+      isbn: payload.isbn,
+      titulo: payload.titulo,
+      autor: payload.autor,
+      categoria: payload.categoria,
+      stockTotal: Number(payload.stockTotal),
+    },
+  });
+}
+
+export function updateBook(bookId, payload) {
+  return apiFetch(`/books/${bookId}`, {
+    method: "PUT",
+    body: {
+      titulo: payload.titulo,
+      autor: payload.autor,
+      stockTotal: Number(payload.stockTotal),
+    },
+  });
+}

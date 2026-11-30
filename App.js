@@ -1,6 +1,5 @@
-// App.js
 import { useState } from "react";
-import { View, Text, Pressable, StyleSheet } from "react-native";
+import { View, Text, StyleSheet } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import LoginScreen from "./src/screens/LoginScreen";
@@ -8,12 +7,31 @@ import RegisterScreen from "./src/screens/RegisterScreen";
 import CatalogoScreen from "./src/screens/CatalogoScreen";
 import SolicitudPrestamoScreen from "./src/screens/SolicitudPrestamoScreen";
 import MisPrestamosScreen from "./src/screens/MisPrestamosScreen";
+import PanelAdminScreen from "./src/screens/PanelAdminScreen";
+
+function esRolAdmin(user) {
+  if (!user) return false;
+  const r = user?.rol ?? user?.role ?? user?.tipoUsuario ?? "";
+  if (typeof r === "string" && r.trim().toUpperCase() === "ADMIN") return true;
+  if (Array.isArray(user?.roles)) {
+    return user.roles.some(
+      (item) =>
+        String(typeof item === "string" ? item : item?.rol || item?.role || "")
+          .trim()
+          .toUpperCase() === "ADMIN"
+    );
+  }
+  return false;
+}
 
 function MainNavigator() {
-  const { isAuthenticated, booting, handleLogout } = useAuth();
-  const [authScreen, setAuthScreen] = useState("Login"); // "Login" | "Register"
-  const [appScreen, setAppScreen] = useState("Catalogo"); // "Catalogo" | "SolicitudPrestamo" | "MisPrestamos"
+  const { isAuthenticated, booting, user } = useAuth();
+  const isAdmin = esRolAdmin(user);
+
+  const [authScreen, setAuthScreen] = useState("Login"); 
+  const [appScreen, setAppScreen] = useState("Catalogo");
   const [selectedBook, setSelectedBook] = useState(null);
+  const [adminInitialTab, setAdminInitialTab] = useState("Libros");
 
   const navigation = {
     navigate: (screenName, params = {}) => {
@@ -21,9 +39,26 @@ function MainNavigator() {
         setAuthScreen(screenName);
         return;
       }
-      if (params.book) {
-        setSelectedBook(params.book);
+
+      if ((screenName === "PanelAdmin" || screenName === "Usuarios") && !isAdmin) {
+        setAppScreen("Catalogo");
+        return;
       }
+
+      if (params?.book || params?.libro) {
+        setSelectedBook(params.book || params.libro);
+      }
+
+      if (screenName === "Usuarios") {
+        setAdminInitialTab("Usuarios");
+        setAppScreen("PanelAdmin");
+        return;
+      }
+
+      if (params?.initialTab) {
+        setAdminInitialTab(params.initialTab);
+      }
+
       setAppScreen(screenName);
     },
     goBack: () => {
@@ -52,11 +87,17 @@ function MainNavigator() {
         {appScreen === "Catalogo" && <CatalogoScreen navigation={navigation} />}
         {appScreen === "SolicitudPrestamo" && (
           <SolicitudPrestamoScreen
-            route={{ params: { book: selectedBook } }}
+            route={{ params: { book: selectedBook, libro: selectedBook } }}
             navigation={navigation}
           />
         )}
         {appScreen === "MisPrestamos" && <MisPrestamosScreen navigation={navigation} />}
+        {appScreen === "PanelAdmin" && (
+          <PanelAdminScreen
+            route={{ params: { initialTab: adminInitialTab } }}
+            navigation={navigation}
+          />
+        )}
       </View>
     </View>
   );
@@ -74,43 +115,5 @@ export default function App() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#F6F7FB" },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
-  topBar: {
-    flexDirection: "row",
-    gap: 8,
-    padding: 12,
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1,
-    borderBottomColor: "#E3E6EE",
-    alignItems: "center",
-  },
-  navBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: "#EEF2FF",
-  },
-  navBtnActive: {
-    backgroundColor: "#1E3A8A",
-  },
-  navText: {
-    color: "#1E3A8A",
-    fontWeight: "600",
-    fontSize: 13,
-  },
-  navTextActive: {
-    color: "#FFFFFF",
-  },
-  logoutBtn: {
-    marginLeft: "auto",
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: "#FDE8E8",
-  },
-  logoutText: {
-    color: "#B91C1C",
-    fontWeight: "600",
-    fontSize: 13,
-  },
   content: { flex: 1 },
 });

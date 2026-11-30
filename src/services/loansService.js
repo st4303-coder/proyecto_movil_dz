@@ -14,3 +14,18 @@ export async function getMyLoans() {
   if (Array.isArray(data?.data)) return data.data;
   return [];
 }
+
+export async function getAllLoans() {
+  const data = await apiFetch("/loans/books", { method: "GET" });
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.loans)) return data.loans;
+  if (Array.isArray(data?.data)) return data.data;
+  return [];
+}
+
+export function returnLoan(loanId, payload = {}) {
+  return apiFetch(`/loans/books/${loanId}/return`, {
+    method: "PATCH",
+    body: payload,
+  });
+}
