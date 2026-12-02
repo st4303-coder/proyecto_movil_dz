@@ -18,21 +18,42 @@ export function AuthProvider({ children }) {
   };
 
   useEffect(() => {
+    let mounted = true;
     setUnauthorizedHandler(handleLogout);
+
     (async () => {
       try {
         const savedToken = await getItem("user_token");
         const savedUser = await getItem("user_data");
-        if (savedToken && savedUser) {
+
+        if (!mounted) return;
+
+        if (savedToken) {
           setToken(savedToken);
-          setUser(JSON.parse(savedUser));
+        }
+
+        if (savedUser) {
+          try {
+            const parsedUser = JSON.parse(savedUser);
+            if (parsedUser && typeof parsedUser === "object") {
+              setUser(parsedUser);
+            }
+          } catch {
+            await deleteItem("user_data");
+          }
         }
       } catch (err) {
         console.error("Error recuperando sesión:", err);
       } finally {
-        setBooting(false);
+        if (mounted) {
+          setBooting(false);
+        }
       }
     })();
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
   const handleLogin = async ({ email, password }) => {
@@ -42,15 +63,22 @@ export function AuthProvider({ children }) {
         method: "POST",
         body: { email, password },
       });
-      if (data.token) {
-        await saveItem("user_token", data.token);
-        setToken(data.token);
+
+      const receivedToken = data?.token || data?.data?.token || null;
+      const receivedUser =
+        data?.user || data?.data?.user || data?.usuario || data?.data?.usuario || null;
+
+      if (receivedToken) {
+        await saveItem("user_token", String(receivedToken));
+        setToken(String(receivedToken));
       }
-      if (data.user) {
-        await saveItem("user_data", JSON.stringify(data.user));
-        setUser(data.user);
+
+      if (receivedUser && typeof receivedUser === "object") {
+        await saveItem("user_data", JSON.stringify(receivedUser));
+        setUser(receivedUser);
       }
-      return data.user;
+
+      return receivedUser;
     } finally {
       setLoading(false);
     }

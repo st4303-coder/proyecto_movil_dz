@@ -1,4 +1,5 @@
 import { View, Text, Pressable, Image, StyleSheet } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 import catalogoIcon from "../assets/folleto.png";
 import prestamosIcon from "../assets/libro.png";
@@ -25,6 +26,7 @@ export default function BottomNavBar({
   activeAdminTab = "Libros",
   navigation,
 }) {
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const isAdmin = esRolAdmin(user);
 
@@ -50,7 +52,12 @@ export default function BottomNavBar({
   const usuariosActive = activeRoute === "PanelAdmin" && activeAdminTab === "Usuarios";
 
   return (
-    <View style={styles.bottomNavBar}>
+    <View
+      style={[
+        styles.bottomNavBar,
+        { paddingBottom: Math.max(insets.bottom, 10) },
+      ]}
+    >
       <Pressable
         onPress={goToCatalogo}
         style={styles.bottomNavItem}
@@ -158,11 +165,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderTopWidth: 1,
     borderTopColor: "#E3E6EE",
-    paddingVertical: 10,
+    paddingTop: 10,
     paddingHorizontal: 12,
   },
   bottomNavItem: {
-    paddingVertical: 4,
+    minHeight: 44,
+    paddingVertical: 6,
     paddingHorizontal: 14,
     alignItems: "center",
     justifyContent: "center",

@@ -10,12 +10,16 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Keyboard,
 } from "react-native";
+import { CommonActions } from "@react-navigation/native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 import ojoIcon from "../assets/ojo.png";
 import invisibleIcon from "../assets/invisible.png";
 
 export default function LoginScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
   const { handleLogin, loading } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -24,6 +28,7 @@ export default function LoginScreen({ navigation }) {
   const [errorMsg, setErrorMsg] = useState("");
 
   const onSubmit = async () => {
+    Keyboard.dismiss();
     setErrorMsg("");
     if (!email.trim() || !password.trim()) {
       setErrorMsg("Completa tu correo institucional y contraseña");
@@ -32,18 +37,38 @@ export default function LoginScreen({ navigation }) {
 
     try {
       await handleLogin({ email: email.trim(), password });
-      navigation?.navigate?.("Catalogo");
+      if (navigation?.dispatch) {
+        navigation.dispatch(
+          CommonActions.reset({
+            index: 0,
+            routes: [{ name: "Catalogo" }],
+          })
+        );
+      } else {
+        navigation?.navigate?.("Catalogo");
+      }
     } catch (err) {
-      setErrorMsg(err.message || "No se pudo iniciar sesión");
+      setErrorMsg(err?.message || "No se pudo iniciar sesión");
     }
   };
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={styles.page}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={[
+        styles.page,
+        {
+          paddingTop: insets.top,
+          paddingBottom: Math.max(insets.bottom, 12),
+        },
+      ]}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.card}>
           <View style={styles.brandBadge}>
             <Text style={styles.brandText}>Biblioteca Universitaria</Text>
@@ -68,6 +93,7 @@ export default function LoginScreen({ navigation }) {
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
+              returnKeyType="next"
               style={styles.input}
             />
           </View>
@@ -83,6 +109,8 @@ export default function LoginScreen({ navigation }) {
                 secureTextEntry={!showPass}
                 autoCapitalize="none"
                 autoCorrect={false}
+                returnKeyType="done"
+                onSubmitEditing={onSubmit}
                 style={styles.passInput}
               />
               <Pressable
@@ -114,7 +142,12 @@ export default function LoginScreen({ navigation }) {
 
           <View style={styles.footerRow}>
             <Text style={styles.footerText}>¿No tienes cuenta? </Text>
-            <Pressable onPress={() => navigation?.navigate?.("Register")}>
+            <Pressable
+              onPress={() => {
+                Keyboard.dismiss();
+                navigation?.navigate?.("Register");
+              }}
+            >
               <Text style={styles.linkText}>Regístrate</Text>
             </Pressable>
           </View>
@@ -132,7 +165,9 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     justifyContent: "center",
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 140,
   },
   card: {
     width: "100%",

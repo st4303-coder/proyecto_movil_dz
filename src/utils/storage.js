@@ -4,31 +4,51 @@ import * as SecureStore from "expo-secure-store";
 const isWeb = Platform.OS === "web";
 
 export async function saveItem(key, value) {
-  if (isWeb) {
-    if (typeof localStorage !== "undefined") {
-      localStorage.setItem(key, value);
-    }
+  if (value === undefined || value === null) {
+    await deleteItem(key);
     return;
   }
-  await SecureStore.setItemAsync(key, value);
+
+  const stringValue = typeof value === "string" ? value : JSON.stringify(value);
+
+  try {
+    if (isWeb) {
+      if (typeof localStorage !== "undefined") {
+        localStorage.setItem(key, stringValue);
+      }
+      return;
+    }
+    await SecureStore.setItemAsync(key, stringValue);
+  } catch (err) {
+    console.warn(`Error guardando "${key}" en storage:`, err);
+  }
 }
 
 export async function getItem(key) {
-  if (isWeb) {
-    if (typeof localStorage !== "undefined") {
-      return localStorage.getItem(key);
+  try {
+    if (isWeb) {
+      if (typeof localStorage !== "undefined") {
+        return localStorage.getItem(key);
+      }
+      return null;
     }
+    return await SecureStore.getItemAsync(key);
+  } catch (err) {
+    console.warn(`Error leyendo "${key}" de storage:`, err);
     return null;
   }
-  return await SecureStore.getItemAsync(key);
 }
 
 export async function deleteItem(key) {
-  if (isWeb) {
-    if (typeof localStorage !== "undefined") {
-      localStorage.removeItem(key);
+  try {
+    if (isWeb) {
+      if (typeof localStorage !== "undefined") {
+        localStorage.removeItem(key);
+      }
+      return;
     }
-    return;
+    await SecureStore.deleteItemAsync(key);
+  } catch (err) {
+    console.warn(`Error eliminando "${key}" de storage:`, err);
   }
-  await SecureStore.deleteItemAsync(key);
 }

@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { View, Text, StyleSheet } from "react-native";
 import { StatusBar } from "expo-status-bar";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthProvider, useAuth } from "./src/context/AuthContext";
 import LoginScreen from "./src/screens/LoginScreen";
 import RegisterScreen from "./src/screens/RegisterScreen";
@@ -28,10 +29,18 @@ function MainNavigator() {
   const { isAuthenticated, booting, user } = useAuth();
   const isAdmin = esRolAdmin(user);
 
-  const [authScreen, setAuthScreen] = useState("Login"); 
+  const [authScreen, setAuthScreen] = useState("Login");
   const [appScreen, setAppScreen] = useState("Catalogo");
   const [selectedBook, setSelectedBook] = useState(null);
   const [adminInitialTab, setAdminInitialTab] = useState("Libros");
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setAppScreen("Catalogo");
+      setSelectedBook(null);
+      setAdminInitialTab("Libros");
+    }
+  }, [isAuthenticated]);
 
   const navigation = {
     navigate: (screenName, params = {}) => {
@@ -105,10 +114,12 @@ function MainNavigator() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <StatusBar style="auto" />
-      <MainNavigator />
-    </AuthProvider>
+    <SafeAreaProvider>
+      <AuthProvider>
+        <StatusBar style="auto" />
+        <MainNavigator />
+      </AuthProvider>
+    </SafeAreaProvider>
   );
 }
 

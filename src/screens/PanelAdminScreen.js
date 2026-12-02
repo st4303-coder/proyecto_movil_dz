@@ -1,4 +1,3 @@
-// src/screens/PanelAdminScreen.jsx
 import { useEffect, useState } from "react";
 import {
   View,
@@ -9,8 +8,11 @@ import {
   Image,
   ActivityIndicator,
   StyleSheet,
-  SafeAreaView,
+  KeyboardAvoidingView,
+  Platform,
+  Keyboard,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 import { createBook } from "../services/booksService";
 import { getAllLoans, returnLoan } from "../services/loansService";
@@ -55,6 +57,7 @@ function esRolAdmin(user) {
 }
 
 export default function PanelAdminScreen({ navigation, route }) {
+  const insets = useSafeAreaInsets();
   const { user, token, accessToken, handleLogout } = useAuth();
   const authToken =
     token || accessToken || user?.token || user?.accessToken || "";
@@ -149,6 +152,7 @@ export default function PanelAdminScreen({ navigation, route }) {
   }, [activeTab, esAdmin, authToken]);
 
   const handleGuardarLibro = async () => {
+    Keyboard.dismiss();
     setErrorMsg("");
     setStatusMsg("");
 
@@ -283,7 +287,7 @@ export default function PanelAdminScreen({ navigation, route }) {
 
   if (!esAdmin) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <View style={[styles.safeArea, { paddingTop: insets.top }]}>
         <View style={styles.container}>
           <View style={styles.forbiddenCard}>
             <Text style={styles.forbiddenCode}>403 · Acceso restringido</Text>
@@ -305,13 +309,16 @@ export default function PanelAdminScreen({ navigation, route }) {
             navigation={navigation}
           />
         </View>
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
+    <View style={[styles.safeArea, { paddingTop: insets.top }]}>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+      >
         <View style={styles.topBar}>
           <Text style={styles.panelHeaderTitle}>Panel</Text>
 
@@ -363,7 +370,10 @@ export default function PanelAdminScreen({ navigation, route }) {
             return (
               <Pressable
                 key={tab}
-                onPress={() => setActiveTab(tab)}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setActiveTab(tab);
+                }}
                 style={[styles.tabBtn, active && styles.tabBtnActive]}
               >
                 <Text
@@ -388,7 +398,13 @@ export default function PanelAdminScreen({ navigation, route }) {
           </View>
         ) : null}
 
-        <ScrollView contentContainerStyle={styles.scrollContent}>
+        <ScrollView
+          style={styles.scrollFlex}
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator
+        >
           {/* PESTAÑA 1: LIBROS (ALTA) */}
           {activeTab === "Libros" && (
             <View style={styles.card}>
@@ -398,6 +414,7 @@ export default function PanelAdminScreen({ navigation, route }) {
                 onChangeText={setIsbn}
                 placeholder="978-..."
                 placeholderTextColor="#9CA3AF"
+                returnKeyType="next"
                 style={styles.input}
               />
 
@@ -407,6 +424,7 @@ export default function PanelAdminScreen({ navigation, route }) {
                 onChangeText={setTitulo}
                 placeholder="Título del libro"
                 placeholderTextColor="#9CA3AF"
+                returnKeyType="next"
                 style={styles.input}
               />
 
@@ -416,6 +434,7 @@ export default function PanelAdminScreen({ navigation, route }) {
                 onChangeText={setAutor}
                 placeholder="Nombre del autor"
                 placeholderTextColor="#9CA3AF"
+                returnKeyType="next"
                 style={styles.input}
               />
 
@@ -426,7 +445,10 @@ export default function PanelAdminScreen({ navigation, route }) {
                   return (
                     <Pressable
                       key={cat}
-                      onPress={() => setCategoria(cat)}
+                      onPress={() => {
+                        Keyboard.dismiss();
+                        setCategoria(cat);
+                      }}
                       style={[
                         styles.miniChip,
                         selected && styles.miniChipActive,
@@ -452,6 +474,8 @@ export default function PanelAdminScreen({ navigation, route }) {
                 keyboardType="numeric"
                 placeholder="1"
                 placeholderTextColor="#9CA3AF"
+                returnKeyType="done"
+                onSubmitEditing={handleGuardarLibro}
                 style={styles.input}
               />
 
@@ -613,7 +637,7 @@ export default function PanelAdminScreen({ navigation, route }) {
                               {nombre.slice(0, 2).toUpperCase()}
                             </Text>
                           </View>
-                          <View>
+                          <View style={{ flex: 1 }}>
                             <Text style={styles.userItemName}>{nombre}</Text>
                             <Text style={styles.userItemSub}>{matricula}</Text>
                           </View>
@@ -707,18 +731,19 @@ export default function PanelAdminScreen({ navigation, route }) {
           activeAdminTab={activeTab}
           navigation={navigation}
         />
-      </View>
-    </SafeAreaView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#F6F7FB",
+    backgroundColor: "#FFFFFF",
   },
   container: {
     flex: 1,
+    backgroundColor: "#F6F7FB",
   },
   topBar: {
     flexDirection: "row",
@@ -727,8 +752,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
     borderBottomColor: "#E3E6EE",
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 10,
+    gap: 10,
     zIndex: 20,
   },
   panelHeaderTitle: {
@@ -738,6 +764,8 @@ const styles = StyleSheet.create({
   },
   topUserAnchor: {
     position: "relative",
+    flexShrink: 1,
+    maxWidth: "78%",
   },
   topUserBox: {
     flexDirection: "row",
@@ -749,10 +777,12 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
     gap: 8,
+    minWidth: 0,
   },
   topUserTextCol: {
     alignItems: "flex-end",
-    maxWidth: 160,
+    flexShrink: 1,
+    minWidth: 0,
   },
   topWelcome: {
     fontSize: 9.5,
@@ -777,6 +807,7 @@ const styles = StyleSheet.create({
     borderColor: "#C7D2FE",
     alignItems: "center",
     justifyContent: "center",
+    flexShrink: 0,
   },
   topAvatarImg: {
     width: 20,
@@ -785,6 +816,7 @@ const styles = StyleSheet.create({
   topChevron: {
     fontSize: 12,
     color: "#4B5563",
+    flexShrink: 0,
   },
   topDropdown: {
     position: "absolute",
@@ -801,7 +833,7 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   topLogoutBtn: {
-    height: 34,
+    height: 36,
     paddingHorizontal: 14,
     borderRadius: 8,
     backgroundColor: "#FDE8E8",
@@ -816,7 +848,8 @@ const styles = StyleSheet.create({
   tabsRow: {
     flexDirection: "row",
     backgroundColor: "#EEF2FF",
-    margin: 16,
+    marginHorizontal: 16,
+    marginTop: 12,
     marginBottom: 10,
     padding: 4,
     borderRadius: 12,
@@ -824,7 +857,7 @@ const styles = StyleSheet.create({
   },
   tabBtn: {
     flex: 1,
-    height: 36,
+    minHeight: 38,
     borderRadius: 9,
     alignItems: "center",
     justifyContent: "center",
@@ -841,9 +874,12 @@ const styles = StyleSheet.create({
     color: "#111827",
     fontWeight: "700",
   },
+  scrollFlex: {
+    flex: 1,
+  },
   scrollContent: {
     paddingHorizontal: 16,
-    paddingBottom: 24,
+    paddingBottom: 140,
     gap: 12,
   },
   card: {
@@ -861,7 +897,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   input: {
-    height: 42,
+    minHeight: 44,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: "#E3E6EE",
@@ -880,12 +916,15 @@ const styles = StyleSheet.create({
     marginVertical: 4,
   },
   miniChip: {
+    minHeight: 34,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: "#E3E6EE",
     backgroundColor: "#F9FAFB",
+    alignItems: "center",
+    justifyContent: "center",
   },
   miniChipActive: {
     backgroundColor: "#1E3A8A",
@@ -900,12 +939,13 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
   },
   primaryBtn: {
-    height: 42,
+    minHeight: 44,
     borderRadius: 10,
     backgroundColor: "#1E3A8A",
     alignItems: "center",
     justifyContent: "center",
     marginTop: 8,
+    paddingHorizontal: 14,
   },
   btnDisabled: {
     opacity: 0.6,
@@ -995,6 +1035,7 @@ const styles = StyleSheet.create({
   },
   roleSwitchRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     justifyContent: "space-between",
     marginTop: 8,
@@ -1004,10 +1045,13 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   statusToggleBtn: {
+    minHeight: 34,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
     borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   deactivateBtn: {
     backgroundColor: "#FEF2F2",
@@ -1032,12 +1076,15 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   rolePill: {
+    minHeight: 34,
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: "#E3E6EE",
     backgroundColor: "#F9FAFB",
+    alignItems: "center",
+    justifyContent: "center",
   },
   rolePillSelected: {
     backgroundColor: "#111827",

@@ -7,8 +7,8 @@ import {
   Image,
   ActivityIndicator,
   StyleSheet,
-  SafeAreaView,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 import { getMyLoans } from "../services/loansService";
 import usuarioIcon from "../assets/usuario.png";
@@ -17,7 +17,33 @@ import BottomNavBar from "../components/BottomNavBar";
 
 const FILTROS = ["Todos", "Prestados", "Devueltos"];
 
+function obtenerEstadoRaw(item) {
+  return String(
+    item?.estado ??
+      item?.estatus ??
+      item?.status ??
+      item?.estadoPrestamo ??
+      ""
+  )
+    .trim()
+    .toUpperCase();
+}
+
+function esPrestamoDevuelto(item) {
+  if (typeof item?.devuelto === "boolean") return item.devuelto;
+  if (item?.fechaDevolucion || item?.returnDate || item?.returnedAt) return true;
+  const raw = obtenerEstadoRaw(item);
+  return (
+    raw.includes("DEVU") ||
+    raw.includes("RETURN") ||
+    raw.includes("ENTREG") ||
+    raw.includes("FINALIZ") ||
+    raw.includes("CERRAD")
+  );
+}
+
 export default function MisPrestamosScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
   const { user, handleLogout } = useAuth();
 
   const [loans, setLoans] = useState([]);
@@ -54,14 +80,12 @@ export default function MisPrestamosScreen({ navigation }) {
   }, []);
 
   const prestamosFiltrados = loans.filter((item) => {
-    const estadoRaw = String(
-      item?.estado || item?.status || ""
-    ).toUpperCase();
+    const devuelto = esPrestamoDevuelto(item);
     if (filtro === "Prestados") {
-      return estadoRaw.includes("PREST") || estadoRaw.includes("ACTIVO");
+      return !devuelto;
     }
     if (filtro === "Devueltos") {
-      return estadoRaw.includes("DEVU") || estadoRaw.includes("ENTREG");
+      return devuelto;
     }
     return true;
   });
@@ -76,18 +100,33 @@ export default function MisPrestamosScreen({ navigation }) {
   };
 
   const renderPrestamo = ({ item }) => {
+    const libroObj = item?.libro || item?.book || item?.libroId || item?.bookId || {};
     const tituloLibro =
       item?.libroTitulo ||
-      item?.libro?.titulo ||
-      item?.titulo ||
       item?.bookTitle ||
+      libroObj?.titulo ||
+      libroObj?.title ||
+      libroObj?.nombre ||
+      libroObj?.name ||
+      item?.titulo ||
+      item?.title ||
       "Libro sin título";
+
     const fechaPrestamo =
-      item?.fechaPrestamo || item?.loanDate || item?.createdAt?.slice(0, 10) || "—";
+      item?.fechaPrestamo ||
+      item?.loanDate ||
+      item?.fechaInicio ||
+      item?.createdAt?.slice(0, 10) ||
+      "—";
+
     const fechaLimite =
-      item?.fechaLimite || item?.fechaDevolucionLimite || item?.dueDate || "—";
-    const estadoRaw = String(item?.estado || item?.status || "PRESTADO").toUpperCase();
-    const esDevuelto = estadoRaw.includes("DEVU");
+      item?.fechaLimite ||
+      item?.fechaDevolucionLimite ||
+      item?.dueDate ||
+      item?.fechaDevolucion ||
+      "—";
+
+    const esDevuelto = esPrestamoDevuelto(item);
 
     return (
       <View style={styles.loanCard}>
@@ -116,22 +155,21 @@ export default function MisPrestamosScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={[styles.safeArea, { paddingTop: insets.top }]}>
       <View style={styles.container}>
         <View style={styles.topBar}>
-          <View style={styles.leftNav}>
-            <Pressable
-              onPress={handleBackToCatalog}
-              style={styles.backBtn}
-              accessibilityLabel="Regresar al catálogo"
-            >
-              <Image
-                source={regresar}
-                style={styles.backIcon}
-                resizeMode="contain"
-              />
-            </Pressable>
-          </View>
+          <Pressable
+            onPress={handleBackToCatalog}
+            style={styles.backBtn}
+            accessibilityLabel="Regresar al catálogo"
+            hitSlop={6}
+          >
+            <Image
+              source={regresar}
+              style={styles.backIcon}
+              resizeMode="contain"
+            />
+          </Pressable>
 
           <View style={styles.topUserAnchor}>
             <Pressable
@@ -143,7 +181,9 @@ export default function MisPrestamosScreen({ navigation }) {
               <Text style={styles.topChevron}>{menuOpen ? "▴" : "▾"}</Text>
 
               <View style={styles.topUserTextCol}>
-                <Text style={styles.topWelcome}>BIENVENIDO(A)</Text>
+                <Text style={styles.topWelcome} numberOfLines={1}>
+                  BIENVENIDO(A)
+                </Text>
                 <Text style={styles.topUserName} numberOfLines={1}>
                   {nombreUsuario}
                 </Text>
@@ -225,6 +265,8 @@ export default function MisPrestamosScreen({ navigation }) {
               String(item?.id ?? item?._id ?? item?.prestamoId ?? idx)
             }
             renderItem={renderPrestamo}
+            refreshing={loading}
+            onRefresh={cargarPrestamos}
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={
               <View style={styles.emptyBox}>
@@ -237,17 +279,18 @@ export default function MisPrestamosScreen({ navigation }) {
         )}
         <BottomNavBar activeRoute="MisPrestamos" navigation={navigation} />
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#F6F7FB",
+    backgroundColor: "#FFFFFF",
   },
   container: {
     flex: 1,
+    backgroundColor: "#F6F7FB",
   },
   topBar: {
     flexDirection: "row",
@@ -256,18 +299,15 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
     borderBottomColor: "#E3E6EE",
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 10,
-    gap: 12,
+    gap: 10,
     zIndex: 20,
-  },
-  leftNav: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
   },
   topUserAnchor: {
     position: "relative",
+    flexShrink: 1,
+    maxWidth: "82%",
   },
   topUserBox: {
     flexDirection: "row",
@@ -279,14 +319,17 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
     gap: 8,
+    minWidth: 0,
   },
   topChevron: {
     fontSize: 13,
     color: "#4B5563",
+    flexShrink: 0,
   },
   topUserTextCol: {
     alignItems: "flex-end",
-    maxWidth: 180,
+    flexShrink: 1,
+    minWidth: 0,
   },
   topWelcome: {
     fontSize: 9.5,
@@ -313,6 +356,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
+    flexShrink: 0,
   },
   topAvatarImg: {
     width: 22,
@@ -334,8 +378,8 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   topLogoutBtn: {
-    height: 34,
-    paddingHorizontal: 14,
+    height: 36,
+    paddingHorizontal: 16,
     borderRadius: 8,
     backgroundColor: "#FDE8E8",
     alignItems: "center",
@@ -358,12 +402,13 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    width: 38,
-    height: 38,
+    width: 42,
+    height: 42,
     borderRadius: 10,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: "#E3E6EE",
+    flexShrink: 0,
   },
   backIcon: {
     width: 18,
@@ -384,13 +429,14 @@ const styles = StyleSheet.create({
   },
   filtersRow: {
     flexDirection: "row",
+    flexWrap: "wrap",
     alignItems: "center",
     paddingHorizontal: 16,
     marginBottom: 14,
     gap: 8,
   },
   filterBtn: {
-    height: 34,
+    minHeight: 36,
     paddingHorizontal: 14,
     borderRadius: 9,
     backgroundColor: "#FFFFFF",

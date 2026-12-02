@@ -10,12 +10,15 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
+  Keyboard,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 import ojoIcon from "../assets/ojo.png";
 import invisibleIcon from "../assets/invisible.png";
 
 export default function RegisterScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
   const { handleRegister, loading } = useAuth();
 
   const [nombre, setNombre] = useState("");
@@ -28,6 +31,7 @@ export default function RegisterScreen({ navigation }) {
   const [errorMsg, setErrorMsg] = useState("");
 
   const onSubmit = async () => {
+    Keyboard.dismiss();
     setErrorMsg("");
 
     if (!nombre.trim() || !matricula.trim() || !email.trim() || !password.trim()) {
@@ -54,10 +58,21 @@ export default function RegisterScreen({ navigation }) {
 
   return (
     <KeyboardAvoidingView
-      behavior={Platform.OS === "ios" ? "padding" : undefined}
-      style={styles.page}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      style={[
+        styles.page,
+        {
+          paddingTop: insets.top,
+          paddingBottom: Math.max(insets.bottom, 12),
+        },
+      ]}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.card}>
           <View style={styles.brandBadge}>
             <Text style={styles.brandText}>Biblioteca Universitaria</Text>
@@ -77,8 +92,9 @@ export default function RegisterScreen({ navigation }) {
             <TextInput
               value={nombre}
               onChangeText={setNombre}
-              placeholder="Ej.Ana López Ruiz"
+              placeholder="Ej. Ana López Ruiz"
               placeholderTextColor="#9CA3AF"
+              returnKeyType="next"
               style={styles.input}
             />
           </View>
@@ -88,9 +104,10 @@ export default function RegisterScreen({ navigation }) {
             <TextInput
               value={matricula}
               onChangeText={setMatricula}
-              placeholder="Ej.1234"
+              placeholder="Ej. 1234"
               placeholderTextColor="#9CA3AF"
               autoCapitalize="none"
+              returnKeyType="next"
               style={[styles.input, styles.monoInput]}
             />
           </View>
@@ -105,6 +122,7 @@ export default function RegisterScreen({ navigation }) {
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
+              returnKeyType="next"
               style={styles.input}
             />
           </View>
@@ -120,6 +138,7 @@ export default function RegisterScreen({ navigation }) {
                 secureTextEntry={!showPass}
                 autoCapitalize="none"
                 autoCorrect={false}
+                returnKeyType="next"
                 style={styles.passInput}
               />
               <Pressable
@@ -148,6 +167,8 @@ export default function RegisterScreen({ navigation }) {
                 secureTextEntry={!showConfirmPass}
                 autoCapitalize="none"
                 autoCorrect={false}
+                returnKeyType="done"
+                onSubmitEditing={onSubmit}
                 style={styles.passInput}
               />
               <Pressable
@@ -179,7 +200,12 @@ export default function RegisterScreen({ navigation }) {
 
           <View style={styles.footerRow}>
             <Text style={styles.footerText}>¿Ya tienes cuenta? </Text>
-            <Pressable onPress={() => navigation?.navigate?.("Login")}>
+            <Pressable
+              onPress={() => {
+                Keyboard.dismiss();
+                navigation?.navigate?.("Login");
+              }}
+            >
               <Text style={styles.linkText}>Inicia sesión</Text>
             </Pressable>
           </View>
@@ -197,7 +223,9 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     justifyContent: "center",
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 20,
+    paddingBottom: 160,
   },
   card: {
     width: "100%",
@@ -282,22 +310,6 @@ const styles = StyleSheet.create({
   eyeImg: {
     width: 20,
     height: 20,
-  },
-  infoBox: {
-    backgroundColor: "#EEF2FF",
-    borderWidth: 1,
-    borderColor: "#C7D2FE",
-    borderRadius: 8,
-    padding: 10,
-    marginTop: 2,
-    marginBottom: 6,
-  },
-  infoText: {
-    color: "#1E3A8A",
-    fontSize: 12.5,
-  },
-  boldText: {
-    fontWeight: "700",
   },
   primaryBtn: {
     height: 46,

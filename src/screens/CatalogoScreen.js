@@ -8,8 +8,8 @@ import {
   Image,
   ActivityIndicator,
   StyleSheet,
-  SafeAreaView,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 import { getBooks } from "../services/booksService";
 import usuarioIcon from "../assets/usuario.png";
@@ -45,6 +45,7 @@ function esRolAdmin(user) {
 }
 
 export default function CatalogoScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
   const { user, handleLogout } = useAuth();
   const esAdmin = esRolAdmin(user);
 
@@ -158,10 +159,10 @@ export default function CatalogoScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <View style={[styles.safeArea, { paddingTop: insets.top }]}>
       <View style={styles.container}>
         <View style={styles.topBar}>
-          <View style={styles.leftNav}></View>
+          <View style={styles.leftNav} />
 
           <View style={styles.topUserAnchor}>
             <Pressable
@@ -171,7 +172,7 @@ export default function CatalogoScreen({ navigation }) {
               accessibilityExpanded={menuOpen}
             >
               <View style={styles.topUserTextCol}>
-                <Text style={styles.topWelcome}>
+                <Text style={styles.topWelcome} numberOfLines={1}>
                   {esAdmin ? "ADMIN" : "BIENVENIDO(A)"}
                 </Text>
                 <Text style={styles.topUserName} numberOfLines={1}>
@@ -271,6 +272,8 @@ export default function CatalogoScreen({ navigation }) {
             data={books}
             keyExtractor={(item, idx) => String(item?.id ?? item?._id ?? idx)}
             renderItem={renderLibro}
+            refreshing={loading}
+            onRefresh={cargarLibros}
             contentContainerStyle={styles.listContent}
             ListEmptyComponent={
               <View style={styles.emptyBox}>
@@ -283,17 +286,18 @@ export default function CatalogoScreen({ navigation }) {
         )}
         <BottomNavBar activeRoute="Catalogo" navigation={navigation} />
       </View>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#F6F7FB",
+    backgroundColor: "#FFFFFF",
   },
   container: {
     flex: 1,
+    backgroundColor: "#F6F7FB",
   },
   topBar: {
     flexDirection: "row",
@@ -302,37 +306,18 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
     borderBottomColor: "#E3E6EE",
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 10,
-    gap: 12,
+    gap: 10,
     zIndex: 20,
   },
   leftNav: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  navPill: {
-    height: 36,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    backgroundColor: "#EEF2FF",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  navPillActive: {
-    backgroundColor: "#1E3A8A",
-  },
-  navPillText: {
-    fontSize: 13.5,
-    fontWeight: "600",
-    color: "#1E3A8A",
-  },
-  navPillTextActive: {
-    color: "#FFFFFF",
+    flex: 1,
   },
   topUserAnchor: {
     position: "relative",
+    flexShrink: 1,
+    maxWidth: "88%",
   },
   topUserBox: {
     flexDirection: "row",
@@ -344,10 +329,12 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     paddingHorizontal: 10,
     gap: 8,
+    minWidth: 0,
   },
   topUserTextCol: {
     alignItems: "flex-end",
-    maxWidth: 180,
+    flexShrink: 1,
+    minWidth: 0,
   },
   topWelcome: {
     fontSize: 9.5,
@@ -374,6 +361,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
+    flexShrink: 0,
   },
   topAvatarImg: {
     width: 22,
@@ -382,6 +370,7 @@ const styles = StyleSheet.create({
   topChevron: {
     fontSize: 13,
     color: "#4B5563",
+    flexShrink: 0,
   },
   topDropdown: {
     position: "absolute",
@@ -399,8 +388,8 @@ const styles = StyleSheet.create({
     elevation: 5,
   },
   topLogoutBtn: {
-    height: 34,
-    paddingHorizontal: 14,
+    height: 36,
+    paddingHorizontal: 16,
     borderRadius: 8,
     backgroundColor: "#FDE8E8",
     alignItems: "center",
@@ -426,28 +415,16 @@ const styles = StyleSheet.create({
     color: "#4B5563",
     marginTop: 2,
   },
-  searchInput: {
-    height: 44,
-    marginHorizontal: 16,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E3E6EE",
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    fontSize: 14.5,
-    color: "#111827",
-    marginBottom: 10,
-  },
   chipsWrapper: {
-    paddingHorizontal: 16,
     marginBottom: 12,
   },
   chipsContent: {
+    paddingHorizontal: 16,
     gap: 8,
     paddingVertical: 2,
   },
   chip: {
-    height: 34,
+    minHeight: 36,
     paddingHorizontal: 14,
     borderRadius: 999,
     borderWidth: 1,
@@ -509,6 +486,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 8,
+    gap: 8,
   },
   catBadge: {
     backgroundColor: "#EEF2FF",
@@ -557,11 +535,12 @@ const styles = StyleSheet.create({
     fontWeight: "700",
   },
   requestBtn: {
-    height: 40,
+    minHeight: 42,
     borderRadius: 8,
     backgroundColor: "#1E3A8A",
     alignItems: "center",
     justifyContent: "center",
+    paddingHorizontal: 12,
   },
   requestBtnDisabled: {
     backgroundColor: "#E5E7EB",
